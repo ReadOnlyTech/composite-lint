@@ -263,7 +263,11 @@ runs the other hooks itself.
 The releases of pre-commit-hooks are not immutable, so their tags can change.
 Thus, the example uses the commit hash of the tag.
 
-## Development
+## Contributing & Development
+
+Please report issues and suggestions at
+https://github.com/ReadOnlyTech/composite-lint/issues. PRs may be welcome if
+they align with the project's goals and style, and all checks pass.
 
 ```sh
 # lint this repo with itself (.composite-lint.yml excludes tests/fail)
