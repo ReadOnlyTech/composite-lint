@@ -268,7 +268,7 @@ Thus, the example uses the commit hash of the tag.
 Please report issues (including vulnerabilities) and suggestions at
 https://github.com/ReadOnlyTech/composite-lint/issues. PRs may be welcome if
 they align with the project's goals and style, and all PR checks pass. Local
-verification should be done first, including new updated tests:
+verification should be done first, including new and/or updated tests:
 
 ```sh
 # lint this repo with itself (.composite-lint.yml excludes tests/fail)
