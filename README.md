@@ -1,4 +1,4 @@
-# composite-lint
+# composite-lint &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17351/badge)](https://www.bestpractices.dev/projects/17351)
 
 This action runs an opinionated set of linters with strict linter configs.
 
