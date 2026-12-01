@@ -26,6 +26,42 @@ concurrency:
 permissions: {}
 
 jobs:
+  # replaces CodeQL default setup, which doesn't run on Dependabot PRs
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read  # CodeQL reads workflow run info
+      contents: read
+      security-events: write  # CodeQL uploads results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build-mode: none
+            language: actions
+          - build-mode: autobuild
+            language: go
+          - build-mode: none
+            language: python
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea  # v4.39.4
+        with:
+          build-mode: ${{ matrix.build-mode }}
+          languages: ${{ matrix.language }}
+          queries: security-extended
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea  # v4.39.4
+        with:
+          category: /language:${{ matrix.language }}
+
   validate:
     name: Lint and Test
     runs-on: ubuntu-latest
