@@ -112,51 +112,53 @@ jobs:
                 coverage/totals.txt
           } >>"${GITHUB_STEP_SUMMARY}"
 
-      # The Cobertura reports, for the coverage upload job
+      # The coverage reports on the run's page: HTML and Cobertura XML for Bash
+      # (top level) and Python (python/). The (disabled) Code Quality upload job
+      # takes the XML from here.
       - name: Save coverage reports
         if: ${{ !cancelled() && hashFiles('coverage/totals.txt') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           if-no-files-found: error
           name: coverage-reports
-          path: |
-            coverage/coverage.xml
-            coverage/python/coverage.xml
-          retention-days: 5
+          path: coverage/
 
+  # Disabled for now: requires Code Quality, which is a paid feature. To enable,
+  # uncomment the job.
+  #
   # A separate job, so the token that can upload coverage is never in reach of
   # the PR's code. The action skips fork PRs and pushes it can't tie to a PR
   # itself.
-  upload-coverage:
-    name: Upload Coverage
-    needs: validate
-    runs-on: ubuntu-latest
-    if: >-
-      ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push')
-      && needs.validate.outputs.bash-coverage != '' }}
-    permissions:
-      code-quality: write  # to upload the coverage reports
-      contents: read
-    steps:
-      - name: Get coverage reports
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: coverage-reports
-          path: coverage
-
-      - name: Upload Bash coverage
-        uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52  # v1.4.4
-        with:
-          file: coverage/coverage.xml
-          label: code-coverage/bashcov
-          language: Shell
-
-      - name: Upload Python coverage
-        uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52  # v1.4.4
-        with:
-          file: coverage/python/coverage.xml
-          label: code-coverage/coverage.py
-          language: Python
+  # upload-coverage:
+  #   name: Upload Coverage
+  #   needs: validate
+  #   runs-on: ubuntu-latest
+  #   if: >-
+  #     ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push')
+  #     && needs.validate.outputs.bash-coverage != '' }}
+  #   permissions:
+  #     code-quality: write  # to upload the coverage reports
+  #     contents: read
+  #   steps:
+  #     - name: Get coverage reports
+  #       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+  #       with:
+  #         name: coverage-reports
+  #         path: coverage
+  #
+  #     - name: Upload Bash coverage to Code Quality
+  #       uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52  # v1.4.4
+  #       with:
+  #         file: coverage/coverage.xml
+  #         label: code-coverage/bashcov
+  #         language: Shell
+  #
+  #     - name: Upload Python coverage to Code Quality
+  #       uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52  # v1.4.4
+  #       with:
+  #         file: coverage/python/coverage.xml
+  #         label: code-coverage/coverage.py
+  #         language: Python
 
   # A separate job, so the token that can write to the PR is never in reach of
   # the PR's code. Fork PRs are skipped: their token is read-only, whatever this
