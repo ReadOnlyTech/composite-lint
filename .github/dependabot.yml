@@ -9,6 +9,12 @@ updates:
     cooldown:
       default-days: 7
     directory: '/'
+    # One PR for all of CodeQL's actions (init, analyze, upload-sarif),
+    # which release together
+    groups:
+      codeql:
+        patterns:
+          - 'github/codeql-action*'
     labels:
       - ci
     open-pull-requests-limit: 20
