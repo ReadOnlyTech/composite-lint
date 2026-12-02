@@ -249,8 +249,9 @@ readme_at 'a clean, pushed HEAD updates the README' v1.1.1
 
 commit 'docs: words'
 commit 'ci(updater): thing'
+commit 'test(pip): bump a test tool'
 push
-release 'only ci and docs commits' '' 1 'only ci and docs commits since v1.1.1'
+release 'only ci, docs, and test commits' '' 1 'only ci, docs, and test commits since v1.1.1'
 readonly failures
 
 if ((failures)); then

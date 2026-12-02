@@ -88,9 +88,11 @@ readonly subjects
 [[ -n ${subjects} ]] || die "no commits since ${last}"
 echo "Commits since ${last:-the start}:"
 git log --format='  %h %s' "${log_filter[@]}" "${range}"
-# CI and docs changes alone don't change the action, though breaking ones (`ci!:`) still release
-grep -Eqv '^(ci|docs)(\([^)]*\))?:' <<<"${subjects}" || die "only ci and docs commits since ${last}"
-changes="$(grep -Ev '^(ci|docs)(\([^)]*\))?:' <<<"${subjects}" | sed 's/^/* /')"
+# CI, docs, and test changes don't change the action, so they neither release nor go in the notes,
+# though breaking ones (`ci!:`) still do
+readonly unreleased='^(ci|docs|test)(\([^)]*\))?:'
+grep -Eqv "${unreleased}" <<<"${subjects}" || die "only ci, docs, and test commits since ${last}"
+changes="$(grep -Ev "${unreleased}" <<<"${subjects}" | sed 's/^/* /')"
 readonly changes
 
 IFS=. read -r major minor patch <<<"${last:-v0.0.0}"
