@@ -2,7 +2,7 @@
 ---
 
 name: composite-lint
-description: Runs an opinionated set of linters. Installs only the tools that the found or requested languages need.
+description: Runs an opinionated set of linters. Installs any tools the auto-detected or requested languages need.
 author: Matthew Read
 
 branding:
