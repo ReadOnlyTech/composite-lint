@@ -279,8 +279,14 @@ tests/run.sh
 
 # check the release script against a throwaway origin
 tests/tag_release.sh
+
+# run everything with coverage
+tests/all.sh -c
 ```
 
 Each `tests/fail/<language>/<case>/` directory contains the files to lint and
 an `expect` file. The `expect` file contains a regex that must match the
 output.
+
+More contribution requirements are laid out in
+[the PR template](.github/PULL_REQUEST_TEMPLATE.md).

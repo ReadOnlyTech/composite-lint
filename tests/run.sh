@@ -28,9 +28,11 @@ here="${PWD}"
 repo="$(mktemp -d)"
 # The PATH for the setup isolation check
 bin="$(mktemp -d)"
-readonly broken_symlink here repo bin
+# Anything else: a throwaway tool cache, version files
+scratch="$(mktemp -d)"
+readonly broken_symlink here repo bin scratch
 ln -sf missing.txt "${broken_symlink}"
-trap 'rm -f "${broken_symlink}"; rm -rf "${repo}" "${bin}"' EXIT
+trap 'rm -f "${broken_symlink}"; rm -rf "${repo}" "${bin}" "${scratch}"' EXIT
 
 fail() {
   local -r message="${*}"
@@ -46,6 +48,23 @@ detects() {
   readonly actual
   if [[ ${actual} != "${expected}" ]]; then
     fail "${description}: expected ${expected}, got ${actual}"
+  else
+    echo "ok: ${description}"
+  fi
+}
+
+# Runs the linter with the given arguments, and checks its exit status and that its output (stdout
+# and stderr) matches the glob
+lints() {
+  local -r description="${1}" expected="${2}" pattern="${3}" args=("${@:4}")
+  local actual
+  output="$("${lint}" "${args[@]}" 2>&1)"
+  actual="${?}"
+  readonly actual
+  # shellcheck disable=SC2053  # the pattern is a glob
+  if ((actual != expected)) || [[ ${output} != ${pattern} ]]; then
+    echo "${output}"
+    fail "${description}: expected exit ${expected} and output matching ${pattern}, got ${actual}"
   else
     echo "ok: ${description}"
   fi
@@ -262,6 +281,59 @@ LINT_INCLUDE_IGNORED=true LINT_EXCLUDE=ignored.yml in_repo 'excludes replace the
 LINT_INCLUDE_IGNORED=nope in_repo 'include-ignored must be true or false' 2 -l yaml
 LINT_INCLUDE_IGNORED=true LINT_INCLUDE_HIDDEN=nope in_repo 'include-hidden must be true or false' 2 -l yaml
 LINT_INCLUDE_HIDDEN=true in_repo 'include-hidden requires include-ignored' 2 -l yaml
+
+# In GitHub Actions: each language's output in a group titled with its result, and warnings and
+# errors as annotations
+GITHUB_ACTIONS=true lints 'GitHub Actions: groups and a warning annotation' 1 \
+  '*::group::Linting yaml*FAIL*trailing spaces*::endgroup::*::warning::no shell files found*' \
+  run -l yaml,shell tests/fail/yaml/trailing-spaces
+lints 'a language without files is skipped, with a warning' 0 '*lint: warning: no shell files found*' \
+  run -l shell tests/pass/yaml
+
+# Installing into an empty cache: a tool that can't be installed fails on its own (here, versions
+# that don't exist, from a release download and from pip), and pruning removes other versions
+cache="${scratch}/cache"
+mkdir -p "${cache}/tools/shellcheck/v9.9.9" "${cache}/venv/yamllint-9.9.9"
+GITHUB_ACTIONS=true LINT_CACHE="${cache}" LINT_PRUNE=true LINT_SHELLCHECK_VERSION=0.0.1 \
+  LINT_YAMLLINT_VERSION=0.0.0 lints 'install failures, as error annotations, and pruning' 2 \
+  "*Installing shellcheck v0.0.1 from https://github.com/koalaman/shellcheck/*::error::failed to install shellcheck v0.0.1*Installing yamllint 0.0.0 with pip*::error::failed to install yamllint 0.0.0*Pruning ${cache}/tools/shellcheck/v9.9.9*Pruning ${cache}/venv/yamllint-9.9.9*" \
+  install -l shell,yaml
+if [[ -e ${cache}/tools/shellcheck/v9.9.9 || -e ${cache}/venv/yamllint-9.9.9 ]]; then
+  fail 'pruning: expected the other versions to be deleted'
+fi
+
+# Version settings
+printf '# pinned\n\n0.9.0\n' >"${scratch}/shellcheck-version"
+printf '# nothing pinned\n' >"${scratch}/empty-version"
+LINT_SHELLCHECK_VERSION_FILE="${scratch}/shellcheck-version" lints 'a version file' 0 '*shellcheck v0.9.0*' \
+  versions -l shell
+LINT_SHELLCHECK_VERSION_FILE="${scratch}/empty-version" lints 'a version file without a version' 2 \
+  '*no version found for shellcheck*' versions -l shell
+LINT_SHELLCHECK_VERSION_FILE="${scratch}/missing" lints 'a missing version file' 2 \
+  '*LINT_SHELLCHECK_VERSION_FILE: * not found*' versions -l shell
+LINT_SHELLCHECK_VERSION=0.9.0 LINT_SHELLCHECK_VERSION_FILE="${scratch}/shellcheck-version" \
+  lints 'a version and a version file' 2 \
+  '*set only one of LINT_SHELLCHECK_VERSION and LINT_SHELLCHECK_VERSION_FILE*' versions -l shell
+LINT_GO_VERSION=1.25 lints "a runtime's version" 0 '*go-version 1.25*' versions -l go
+LINT_GO_VERSION=1.25 LINT_GO_VERSION_FILE=go.mod lints "a runtime's version and version file" 2 \
+  '*set only one of LINT_GO_VERSION and LINT_GO_VERSION_FILE*' versions -l go
+
+# The command line
+lints 'help' 0 '*Usage: lint *' --help
+lints '--install only with run' 2 '*--install only applies to run*' detect -i tests/pass
+lints '--quiet only with run' 2 '*--quiet only applies to run*' detect -q tests/pass
+lints 'run --install' 0 '*Linting yaml*PASS*' run -i -l yaml tests/pass/yaml
+LINT_NESTED=true lints "inside composite-lint's pre-commit check, it skips" 0 \
+  '*skipping; already running inside*' detect
+
+detects 'quoted config values' '["python","shell"]' -c <(echo 'languages: "python, shell"') tests/pass
+detects 'single-quoted config values' '["yaml"]' -c <(echo "languages: 'yaml'") tests/pass
+# custom excludes keep zizmor and woke from searching the paths themselves, so they're given the files
+lints 'zizmor and woke given the files' 0 '*Linting actions*PASS*Linting woke*PASS*' \
+  run -l actions,woke -x nothing tests/pass/actions
+# after the first directory, the rest are linted in parallel
+lints 'terraform directories in parallel' 1 '*Linting terraform*FAIL*-- tests/fail/terraform/fmt*' \
+  run -l terraform tests/pass/terraform tests/fail/terraform/fmt
 
 for case in tests/fail/*/*/; do
   case="${case%/}"
