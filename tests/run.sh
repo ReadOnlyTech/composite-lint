@@ -20,9 +20,11 @@ export LINT_CONFIG_FILE=/dev/null
 # and its .pre-commit-config.yaml would be found instead of the bundled config being tested
 export LINT_PRE_COMMIT_CONFIG=configs/pre-commit.yaml
 
-# Created here rather than committed: the runner can't download an action whose repo contains a
-# broken symlink. It's still linted, being untracked but not ignored.
+# Fixtures created here rather than committed, though still linted, being untracked but not
+# ignored: the runner can't download an action whose repo contains a broken symlink, and OpenSSF
+# Scorecard counts an unpinned image in a committed Dockerfile against the repo.
 broken_symlink=tests/fail/pre-commit/broken-symlink/link
+unpinned_image=tests/fail/docker/dl3006/Dockerfile
 # A separate repo, for its own linter configs
 here="${PWD}"
 repo="$(mktemp -d)"
@@ -30,9 +32,11 @@ repo="$(mktemp -d)"
 bin="$(mktemp -d)"
 # Anything else: a throwaway tool cache, version files
 scratch="$(mktemp -d)"
-readonly broken_symlink here repo bin scratch
+readonly broken_symlink unpinned_image here repo bin scratch
 ln -sf missing.txt "${broken_symlink}"
-trap 'rm -f "${broken_symlink}"; rm -rf "${repo}" "${bin}" "${scratch}"' EXIT
+# fails DL3006: the base image has no tag
+printf 'FROM ubuntu\n\nCMD ["echo", "hello"]\n' >"${unpinned_image}"
+trap 'rm -f "${broken_symlink}" "${unpinned_image}"; rm -rf "${repo}" "${bin}" "${scratch}"' EXIT
 
 fail() {
   local -r message="${*}"
