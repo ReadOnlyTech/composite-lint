@@ -120,7 +120,11 @@ export PATH="${root}/bin:${PATH}"
 
 git init -q --bare -b main "${root}/origin.git"
 git init -q -b main "${work}"
-git -C "${work}" remote add origin "${root}/origin.git"
+# Through ext, which runs git's transport commands itself: a path remote runs them through git's
+# /bin/sh, which on macOS is Bash 3.2, and that prints the trace that bashcov's coverage runs export
+# (Bash 3.2 predates BASH_XTRACEFD). ext is never allowed by default; `% ` is its escaped space.
+git -C "${work}" config protocol.ext.allow always
+git -C "${work}" remote add origin "ext::git %s ${root// /% }/origin.git"
 mkdir "${work}/configs"
 printf '  - repo: https://github.com/pre-commit/pre-commit-hooks\n    rev: abc123  # frozen: v6.0.0\n' \
   >"${work}/configs/pre-commit.yaml"

@@ -26,3 +26,28 @@ updates:
     open-pull-requests-limit: 20
     schedule:
       interval: daily
+
+  # The test coverage tools
+  - package-ecosystem: bundler
+    commit-message:
+      prefix: 'test(bundler): '
+    cooldown:
+      default-days: 7
+    directory: '/tests/coverage'
+    labels:
+      - test
+    open-pull-requests-limit: 20
+    schedule:
+      interval: daily
+
+  - package-ecosystem: pip
+    commit-message:
+      prefix: 'test(pip): '
+    cooldown:
+      default-days: 7
+    directory: '/tests/coverage'
+    labels:
+      - test
+    open-pull-requests-limit: 20
+    schedule:
+      interval: daily
