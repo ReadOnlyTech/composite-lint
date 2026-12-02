@@ -1,4 +1,4 @@
-# composite-lint &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17351/badge)](https://www.bestpractices.dev/projects/17351)
+# composite-lint &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17351/badge)](https://www.bestpractices.dev/projects/17351) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ReadOnlyTech/composite-lint/badge)](https://scorecard.dev/viewer/?uri=github.com/ReadOnlyTech/composite-lint)
 
 This action runs an opinionated set of linters with strict linter configs.
 

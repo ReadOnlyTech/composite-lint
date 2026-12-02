@@ -85,9 +85,9 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ruby/setup-ruby@78c62f2208e480ce3d5ae4dfd9b9e181acf48b63  # v1.344.0
 
-      # bashcov, for tests/all.sh --coverage (which installs coverage.py itself). `gem install
-      # --file` does install from Gemfile.lock, which zizmor doesn't know; --no-lock stops it
-      # rewriting the lockfile afterwards.
+      # bashcov, for tests/all.sh -c (which installs coverage.py itself).
+      # `gem install --file` does install from Gemfile.lock, which zizmor
+      # doesn't know; --no-lock stops it rewriting the lockfile afterwards.
       - name: Install bashcov
         if: ${{ !cancelled() }}
         run: gem install --silent --no-document --no-lock --file tests/coverage/Gemfile  # zizmor: ignore[adhoc-packages]
@@ -96,7 +96,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tests/all.sh --coverage
+        run: tests/all.sh -c
 
       # Even when tests fail, as long as they ran
       - name: Report coverage
@@ -106,11 +106,63 @@ jobs:
           cat coverage/totals.txt >>"${GITHUB_OUTPUT}"
           {
             echo '## Test coverage'
-            sed -e 's/^bash=/- Bash: /' -e 's/^python=/- Python: /' -e 's/$/%/' coverage/totals.txt
+            sed -e 's/^bash=/- Bash: /' \
+                -e 's/^python=/- Python: /' \
+                -e 's/$/%/' \
+                coverage/totals.txt
           } >>"${GITHUB_STEP_SUMMARY}"
 
-  # A separate job, so the token that can write to the PR is never in reach of the PR's code. Fork
-  # PRs are skipped: their token is read-only, whatever this asks for.
+      # The coverage reports on the run's page: HTML and Cobertura XML for Bash
+      # (top level) and Python (python/). The (disabled) Code Quality upload job
+      # takes the XML from here.
+      - name: Save coverage reports
+        if: ${{ !cancelled() && hashFiles('coverage/totals.txt') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          if-no-files-found: error
+          name: coverage-reports
+          path: coverage/
+
+  # Disabled for now: requires Code Quality, which is a paid feature. To enable,
+  # uncomment the job.
+  #
+  # A separate job, so the token that can upload coverage is never in reach of
+  # the PR's code. The action skips fork PRs and pushes it can't tie to a PR
+  # itself.
+  # upload-coverage:
+  #   name: Upload Coverage
+  #   needs: validate
+  #   runs-on: ubuntu-latest
+  #   if: >-
+  #     ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push')
+  #     && needs.validate.outputs.bash-coverage != '' }}
+  #   permissions:
+  #     code-quality: write  # to upload the coverage reports
+  #     contents: read
+  #   steps:
+  #     - name: Get coverage reports
+  #       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+  #       with:
+  #         name: coverage-reports
+  #         path: coverage
+  #
+  #     - name: Upload Bash coverage to Code Quality
+  #       uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52  # v1.4.4
+  #       with:
+  #         file: coverage/coverage.xml
+  #         label: code-coverage/bashcov
+  #         language: Shell
+  #
+  #     - name: Upload Python coverage to Code Quality
+  #       uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52  # v1.4.4
+  #       with:
+  #         file: coverage/python/coverage.xml
+  #         label: code-coverage/coverage.py
+  #         language: Python
+
+  # A separate job, so the token that can write to the PR is never in reach of
+  # the PR's code. Fork PRs are skipped: their token is read-only, whatever this
+  # asks for.
   coverage:
     name: Coverage Comment
     needs: validate
@@ -122,8 +174,9 @@ jobs:
     permissions:
       pull-requests: write  # to create or update the coverage comment
     steps:
-      # One comment per PR, found by its marker and edited in place on each run. The values came
-      # from the PR's code, so they're only ever passed through env and must be plain percentages.
+      # One comment per PR, found by its marker and edited in place on each run.
+      # The values came from the PR's code, so they're only ever passed through
+      # `env` and must be plain percentages.
       - name: Create or update the coverage comment
         env:
           BASH_COVERAGE: ${{ needs.validate.outputs.bash-coverage }}
@@ -134,7 +187,7 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           percent='^[0-9]{1,3}(\.[0-9])?$'
-          if [[ ! ${BASH_COVERAGE} =~ ${percent} || ! ${PYTHON_COVERAGE} =~ ${percent} ]]; then
+          if [[ ! ${BASH_COVERAGE} =~ ${percent} ]] || [[ ! ${PYTHON_COVERAGE} =~ ${percent} ]]; then
             echo "::error::not percentages: bash '${BASH_COVERAGE}', python '${PYTHON_COVERAGE}'"
             exit 1
           fi
@@ -144,12 +197,14 @@ jobs:
           Test coverage as of ${SHA}:
           - Bash: ${BASH_COVERAGE}%
           - Python: ${PYTHON_COVERAGE}%"
-          # GitHub Actions' bot, so that no one else's comment with the marker is overwritten
+          # GitHub Actions' bot, so no one else's comment is overwritten
           id="$(gh api --paginate "repos/${REPO}/issues/${PR}/comments" --jq \
             ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | .id")"
           id="${id%%$'\n'*}"
           if [[ -n ${id} ]]; then
-            gh api --silent -X PATCH "repos/${REPO}/issues/comments/${id}" -f body="${body}"
+            gh api --silent -X PATCH -f body="${body}" \
+              "repos/${REPO}/issues/comments/${id}"
           else
-            gh api --silent "repos/${REPO}/issues/${PR}/comments" -f body="${body}"
+            gh api --silent -f body="${body}" \
+              "repos/${REPO}/issues/${PR}/comments"
           fi
