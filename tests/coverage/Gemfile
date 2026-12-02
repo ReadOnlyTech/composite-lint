@@ -7,3 +7,5 @@ source "https://rubygems.org"
 ruby "~> 4.0.10"
 
 gem "bashcov", "~> 4.0.3"
+# The Cobertura XML report, for GitHub's code coverage (see .simplecov)
+gem "simplecov-cobertura", "~> 4.0.0"

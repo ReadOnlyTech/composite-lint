@@ -6,7 +6,8 @@
 # Usage: tests/all.sh [-c|--coverage]
 #   -c, --coverage  also measure line coverage: Bash with bashcov (gem install --no-lock --file
 #                   tests/coverage/Gemfile), Python with coverage.py (installed as needed). Prints
-#                   each language's total, with HTML reports in coverage/ and the totals in
+#                   each language's total, with HTML reports in coverage/ (Bash) and
+#                   coverage/python/, Cobertura XML in each as coverage.xml, and the totals in
 #                   coverage/totals.txt.
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
@@ -49,6 +50,7 @@ case ${1:-} in
     bash_total="$(jq -r '.total.lines.percent * 10 | round / 10' coverage/coverage.json)" || status=1
     python_total="$("${python}" -m coverage report --format=total --precision=1)" || status=1
     "${python}" -m coverage html -q -d coverage/python || status=1
+    "${python}" -m coverage xml -q -o coverage/python/coverage.xml || status=1
     readonly bash_total python_total
     echo "Bash: ${bash_total}% (coverage/index.html)"
     echo "Python: ${python_total}% (coverage/python/index.html)"
