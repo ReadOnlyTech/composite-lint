@@ -18,14 +18,14 @@ updates:
     schedule:
       interval: daily
 
-  # Docker images in tests
+  # Docker images in tests.
   - package-ecosystem: docker
     commit-message:
       prefix: 'ci(docker): '
     cooldown:
       default-days: 7
-    directories:
-      - '/tests/**'
+    # The docker updater doesn't handle globs properly :/
+    directory: '/tests/pass/docker'
     labels:
       - ci
       - test
