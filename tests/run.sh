@@ -232,7 +232,7 @@ if [[ ${status} -ne 1 || ${output} != *'run/bad.yml'* ]]; then
 else
   echo 'ok: a command word after an option is a path'
 fi
-rm -r "${repo}/run"
+rm -r "${repo:?}/run"
 
 # The repo's own version files, over the bundled versions. Physical path, as git reports it (macOS's
 # /var is a symlink)
