@@ -51,7 +51,8 @@ release() {
   fi
 }
 
-# Checks that each of the tags points at the revision on origin
+# Checks that each of the tags is annotated and points at the revision on origin. Only annotated tags
+# have a peeled `^{}` entry.
 tags_at() {
   local -r description="${1}" rev="${2}" tags=("${@:3}")
   local expected
@@ -59,7 +60,7 @@ tags_at() {
   readonly expected
   local tag actual
   for tag in "${tags[@]}"; do
-    actual="$(git -C "${work}" ls-remote origin "refs/tags/${tag}" | cut -f1)"
+    actual="$(git -C "${work}" ls-remote origin "refs/tags/${tag}^{}" | cut -f1)"
     if [[ ${actual} != "${expected}" ]]; then
       fail "${description}: expected ${tag} on origin at ${rev}, got '${actual}'"
       return

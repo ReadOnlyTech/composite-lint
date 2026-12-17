@@ -138,7 +138,7 @@ for tag in latest "${new_major}" "${new_minor}"; do
       moved_latest=true
     fi
 
-    git tag -f "${tag}"
+    git tag -f -m "${version}" "${tag}"
     git push -q --force origin "refs/tags/${tag}"
     # Tags pushed in the same second look equally new, so `pre-commit autoupdate` can pick a
     # floating one
@@ -149,7 +149,7 @@ for tag in latest "${new_major}" "${new_minor}"; do
 done
 readonly moved_latest
 
-git tag "${version}"
+git tag -m "${version}" "${version}"
 git push -q origin "refs/tags/${version}"
 echo "Tagged and pushed ${version}"
 
